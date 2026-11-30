@@ -37,7 +37,10 @@ use crate::{
         avb::{self, Descriptor, Header},
         care_map,
         ota::{self, SigningWriter, ZipEntry, ZipMode},
-        payload::{self, CowVersion, PayloadHeader, PayloadWriter, VabcAlgo, VabcParams},
+        payload::{
+            self, CowVersion, InstallOperationAlgo, PayloadHeader, PayloadWriter, VabcAlgo,
+            VabcParams,
+        },
         zip::{
             self, ReaderAtWrapper, ZipArchiveReadAtExt, ZipEntriesSafeExt, ZipFileHeaderRecordExt,
         },
@@ -856,13 +859,16 @@ fn update_vbmeta_headers(
 }
 
 /// Compress an image and update the OTA manifest partition entry appropriately.
-/// If `ranges` is [`None`], then the entire file is compressed. Otherwise, only
+/// If `op_algo` is [`None`], then the best install operation compression
+/// algorithm is determined based on the existing operations in `header`. If
+/// `ranges` is [`None`], then the entire file is compressed. Otherwise, only
 /// the chunks containing the specified ranges are compressed. In the latter
 /// scenario, unmodified chunks must be copied from the original payload.
 pub fn compress_image(
     name: &str,
     file: &mut Arc<File>,
     header: &mut PayloadHeader,
+    op_algo: Option<InstallOperationAlgo>,
     ranges: Option<&[Range<u64>]>,
     cancel_signal: &AtomicBool,
 ) -> Result<Vec<Range<usize>>> {
@@ -882,6 +888,8 @@ pub fn compress_image(
         .find(|p| p.partition_name == name)
         .unwrap();
 
+    let op_algo = op_algo.unwrap_or_else(|| InstallOperationAlgo::from_best(&partition.operations));
+
     // If VABC is enabled, we need to update the CoW size estimate or else the
     // CoW block device may run out of space during flashing.
     let vabc_params = if partition.estimate_cow_size.is_some() {
@@ -900,12 +908,13 @@ pub fn compress_image(
     };
 
     if let Some(r) = ranges {
-        info!("Compressing partial image: {name}: {r:?}");
+        info!("Compressing partial image with {op_algo:?}: {name}: {r:?}");
 
         match payload::compress_modified_image(
             &*file,
             &writer,
             block_size,
+            op_algo,
             partition.new_partition_info.as_mut().unwrap(),
             &mut partition.operations,
             r,
@@ -944,10 +953,17 @@ pub fn compress_image(
         }
     }
 
-    info!("Compressing full image: {name}");
+    info!("Compressing full image with {op_algo:?}: {name}");
 
-    let (partition_info, operations, cow_estimate) =
-        payload::compress_image(file, &writer, name, block_size, vabc_params, cancel_signal)?;
+    let (partition_info, operations, cow_estimate) = payload::compress_image(
+        file,
+        &writer,
+        name,
+        block_size,
+        op_algo,
+        vabc_params,
+        cancel_signal,
+    )?;
 
     partition.new_partition_info = Some(partition_info);
     partition.operations = operations;
@@ -1168,6 +1184,7 @@ fn patch_ota_payload(
                 &name,
                 &mut input_file.file,
                 &mut header,
+                None,
                 // We can only perform the optimization of avoiding
                 // recompression if the image came from the original payload.
                 if let Some((system_target, system_ranges)) = &system_result {

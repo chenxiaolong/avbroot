@@ -25,7 +25,7 @@ use crate::{
     format::{
         care_map,
         ota::{self, ParsedOtaInfo, SigningWriter, ZipEntry, ZipMode},
-        payload::PayloadHeader,
+        payload::{InstallOperationAlgo, PayloadHeader},
         zip::{
             self, ReaderAtWrapper, ZipArchiveReadAtExt, ZipEntriesSafeExt, ZipFileHeaderRecordExt,
         },
@@ -396,6 +396,7 @@ fn pack_subcommand(zip_cli: &ZipCli, cli: &PackCli, cancel_signal: &AtomicBool) 
                 zip_cli.quiet,
                 &cli.input_payload_info,
                 &cli.input_payload_images,
+                cli.payload_op_algo,
                 &mut data_writer,
                 &signing_key,
                 method,
@@ -751,6 +752,14 @@ struct PackCli {
         requires("--payload")
     )]
     input_payload_images: PathBuf,
+
+    /// Compression algorithm to use for payload install operations.
+    ///
+    /// This defaults to xz, which is the most compatible. zstd is also
+    /// supported, but requires the device to already be running at least
+    /// Android 17 for the OTA to install correctly.
+    #[arg(long, value_name = "ALGO", default = "xz", requires("--payload"))]
+    payload_op_algo: InstallOperationAlgo,
 
     #[arg(flatten)]
     key: KeyGroup,

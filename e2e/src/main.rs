@@ -37,7 +37,9 @@ use avbroot::{
         cpio::{self, CpioEntry, CpioEntryData},
         ota::{self, SigningWriter, ZipEntry, ZipMode},
         padding,
-        payload::{self, CowVersion, PayloadHeader, PayloadWriter, VabcParams},
+        payload::{
+            self, CowVersion, InstallOperationAlgo, PayloadHeader, PayloadWriter, VabcParams,
+        },
         zip,
     },
     patch::otacert::{self, OtaCertBuildFlags},
@@ -612,8 +614,15 @@ fn create_payload(
             None
         };
 
-        let (partition_info, operations, cow_estimate) =
-            payload::compress_image(file, &writer, name, 4096, vabc_params, cancel_signal)?;
+        let (partition_info, operations, cow_estimate) = payload::compress_image(
+            file,
+            &writer,
+            name,
+            4096,
+            InstallOperationAlgo::Xz,
+            vabc_params,
+            cancel_signal,
+        )?;
 
         compressed.insert(name, writer);
 

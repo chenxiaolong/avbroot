@@ -19,7 +19,7 @@ use crate::{
     crypto::{self, PassphraseSource, SigningMethod, SigningPrivateKey},
     format::{
         care_map,
-        payload::{PayloadHeader, PayloadWriter},
+        payload::{InstallOperationAlgo, PayloadHeader, PayloadWriter},
     },
     path::PathExt,
     protobuf::recovery_update_verifier::CareMap,
@@ -195,10 +195,12 @@ fn unpack_subcommand(
     )
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn pack_payload(
     quiet: bool,
     input_info: &Path,
     input_images: &Path,
+    op_algo: InstallOperationAlgo,
     writer: &mut dyn Write,
     signing_key: &SigningPrivateKey,
     method: SigningMethod,
@@ -261,8 +263,15 @@ pub fn pack_payload(
     let mut compressed_files = input_files
         .into_iter()
         .map(|(name, mut input_file)| {
-            ota::compress_image(&name, &mut input_file, &mut header, None, cancel_signal)
-                .with_context(|| format!("Failed to compress image: {name}"))?;
+            ota::compress_image(
+                &name,
+                &mut input_file,
+                &mut header,
+                Some(op_algo),
+                None,
+                cancel_signal,
+            )
+            .with_context(|| format!("Failed to compress image: {name}"))?;
 
             Ok((name, input_file))
         })
@@ -333,6 +342,7 @@ fn pack_subcommand(
         payload_cli.quiet,
         &cli.input_info,
         &cli.input_images,
+        cli.op_algo,
         &mut writer,
         &signing_key,
         method,
@@ -530,6 +540,14 @@ struct PackCli {
     /// Path to input images directory.
     #[arg(long, value_name = "DIR", default = "payload_images")]
     input_images: PathBuf,
+
+    /// Compression algorithm to use for payload install operations.
+    ///
+    /// This defaults to xz, which is the most compatible. zstd is also
+    /// supported, but requires the device to already be running at least
+    /// Android 17 for the OTA to install correctly.
+    #[arg(long, value_name = "ALGO", default = "xz")]
+    op_algo: InstallOperationAlgo,
 
     #[arg(flatten)]
     key: KeyGroup,

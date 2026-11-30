@@ -24,6 +24,7 @@ use rayon::{
 use ring::digest::{Context, Digest};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
+use winnow_args::ValueEnum;
 use x509_cert::Certificate;
 use zerocopy::{FromBytes, IntoBytes, big_endian};
 use zerocopy_derive::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
@@ -981,30 +982,90 @@ pub fn extract_images<'name, 'file>(
         })
 }
 
-/// Compress raw data into a chunk to be used with a [`Type::ReplaceXz`]
-/// [`InstallOperation`].
-fn compress_chunk(raw_data: &[u8], cancel_signal: &AtomicBool) -> Result<(Vec<u8>, Digest)> {
+/// Algorithm for compressing an [`InstallOperation`] chunk. This enum is
+/// ordered, which the most preferable algorithms appearing last.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, ValueEnum)]
+pub enum InstallOperationAlgo {
+    Xz,
+    Zstd,
+}
+
+impl InstallOperationAlgo {
+    /// Find the most preferable algorithm based on an existing set of install
+    /// operations. This is suitable as a heuristic for finding the best
+    /// algorithm supported by the device.
+    pub fn from_best(operations: &[InstallOperation]) -> Self {
+        let mut best = Self::Xz;
+
+        for op in operations {
+            let Ok(op_type) = Type::try_from(op.r#type) else {
+                continue;
+            };
+
+            let algo = match op_type {
+                Type::ReplaceXz => Self::Xz,
+                Type::ReplaceZstd => Self::Zstd,
+                _ => continue,
+            };
+
+            if algo > best {
+                best = algo;
+            }
+        }
+
+        best
+    }
+}
+
+/// Compress raw data into a chunk to be used with an [`InstallOperation`].
+fn compress_chunk(
+    raw_data: &[u8],
+    algo: InstallOperationAlgo,
+    cancel_signal: &AtomicBool,
+) -> Result<(Vec<u8>, Digest, Type)> {
     let reader = Cursor::new(raw_data);
     let writer = Cursor::new(Vec::new());
     let hashing_writer = HashingWriter::new(writer, Context::new(&ring::digest::SHA256));
 
-    // AOSP's payload_consumer does not support checking CRC during
-    // decompression. Also, we intentionally pick the lowest compression level
-    // since we primarily care about squishing zeros. The non-zero portions of
-    // boot images are usually already-compressed kernels and ramdisks.
-    let mut options = XzOptions::with_preset(0);
-    options.set_check_sum_type(CheckType::None);
-    let mut xz_writer = XzWriter::new(hashing_writer, options).map_err(Error::XzInit)?;
+    let (hashing_writer, op_type) = match algo {
+        InstallOperationAlgo::Xz => {
+            // AOSP's payload_consumer does not support checking CRC during
+            // decompression. Also, we intentionally pick the lowest compression
+            // level since we primarily care about squishing zeros. The non-zero
+            // portions of boot images are usually already-compressed kernels
+            // and ramdisks.
+            let mut options = XzOptions::with_preset(0);
+            options.set_check_sum_type(CheckType::None);
+            let mut encoder = XzWriter::new(hashing_writer, options).map_err(Error::XzInit)?;
 
-    stream::copy_n(reader, &mut xz_writer, raw_data.len() as u64, cancel_signal)
-        .map_err(Error::XzCompress)?;
+            stream::copy_n(reader, &mut encoder, raw_data.len() as u64, cancel_signal)
+                .map_err(Error::XzCompress)?;
 
-    let hashing_writer = xz_writer.finish().map_err(Error::XzCompress)?;
+            (
+                encoder.finish().map_err(Error::XzCompress)?,
+                Type::ReplaceXz,
+            )
+        }
+        InstallOperationAlgo::Zstd => {
+            // zstd is fast enough to use a higher compression level. 4 is the
+            // highest supported by zrip.
+            let mut encoder = FrameEncoder::new(hashing_writer, 4).map_err(Error::ZstdInit)?;
+
+            stream::copy_n(reader, &mut encoder, raw_data.len() as u64, cancel_signal)
+                .map_err(Error::ZstdCompress)?;
+
+            (
+                encoder.finish().map_err(Error::ZstdCompress)?,
+                Type::ReplaceZstd,
+            )
+        }
+    };
+
     let (writer, context_compressed) = hashing_writer.finish();
     let digest_compressed = context_compressed.finish();
     let data = writer.into_inner();
 
-    Ok((data, digest_compressed))
+    Ok((data, digest_compressed, op_type))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -1429,6 +1490,7 @@ pub fn compress_image(
     output: &(dyn WriteAt + Sync),
     partition_name: &str,
     block_size: u32,
+    op_algo: InstallOperationAlgo,
     vabc_params: Option<VabcParams>,
     cancel_signal: &AtomicBool,
 ) -> Result<(PartitionInfo, Vec<InstallOperation>, Option<CowEstimate>)> {
@@ -1497,7 +1559,8 @@ pub fn compress_image(
             .into_par_iter()
             .map(
                 |(raw_offset, raw_data)| -> Result<(Vec<u8>, InstallOperation, CowEstimate)> {
-                    let (data, digest_compressed) = compress_chunk(&raw_data, cancel_signal)?;
+                    let (data, digest_compressed, op_type) =
+                        compress_chunk(&raw_data, op_algo, cancel_signal)?;
                     let cow_estimate = vabc_params
                         .map(|p| p.algo.compressed_size(&raw_data, chunking))
                         .transpose()?
@@ -1509,7 +1572,7 @@ pub fn compress_image(
                     };
 
                     let mut operation = InstallOperation::default();
-                    operation.set_type(Type::ReplaceXz);
+                    operation.set_type(op_type);
                     operation.data_length = Some(data.len() as u64);
                     operation.dst_extents.push(extent);
                     operation.data_sha256_hash = Some(digest_compressed.as_ref().to_vec());
@@ -1600,10 +1663,12 @@ fn extents_sorted(operations: &[InstallOperation]) -> bool {
 /// initial values are relative to 0.
 ///
 /// Returns the ranges of indices of `operations` that were updated.
+#[allow(clippy::too_many_arguments)]
 pub fn compress_modified_image(
     input: &(dyn ReadAt + Sync),
     output: &(dyn WriteAt + Sync),
     block_size: u32,
+    op_algo: InstallOperationAlgo,
     partition_info: &mut PartitionInfo,
     operations: &mut [InstallOperation],
     ranges: &[Range<u64>],
@@ -1679,9 +1744,9 @@ pub fn compress_modified_image(
             .filter(|(_, (_, was_modified))| *was_modified)
             .map(
                 |((i_rel, operation), (raw_data, _))| -> Result<(Vec<u8>, usize, &mut InstallOperation)> {
-                    let (data, digest_compressed) = compress_chunk(&raw_data, cancel_signal)?;
+                    let (data, digest_compressed, op_type) = compress_chunk(&raw_data, op_algo, cancel_signal)?;
 
-                    operation.set_type(Type::ReplaceXz);
+                    operation.set_type(op_type);
                     operation.data_length = Some(data.len() as u64);
                     operation.data_sha256_hash = Some(digest_compressed.as_ref().to_vec());
 
