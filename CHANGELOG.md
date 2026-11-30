@@ -10,6 +10,7 @@
 ### Unreleased
 
 * Add support for OTAs that use zstd as the virtual A/B CoW compression algorithm ([Issue #683], [PR #684])
+* Add support for outputting zstd-compressed payload chunks when the input OTA uses zstd ([PR #685])
 * Drop unneeded explicit dependency on scrypt crate ([PR #674])
 * Use debug output format for `avbroot cpio` subcommands for consistency ([PR #679])
 * Show possible `--log-level` values in `--help` ([PR #682])
@@ -889,3 +890,4 @@ Behind-the-scenes changes:
 [PR #681]: https://github.com/chenxiaolong/avbroot/pull/681
 [PR #682]: https://github.com/chenxiaolong/avbroot/pull/682
 [PR #684]: https://github.com/chenxiaolong/avbroot/pull/684
+[PR #685]: https://github.com/chenxiaolong/avbroot/pull/685
