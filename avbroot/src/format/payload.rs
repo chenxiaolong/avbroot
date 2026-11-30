@@ -22,12 +22,12 @@ use rayon::{
     prelude::{IntoParallelIterator, IntoParallelRefIterator, ParallelIterator},
 };
 use ring::digest::{Context, Digest};
-use ruzstd::decoding::StreamingDecoder as ZstdDecoder;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use x509_cert::Certificate;
 use zerocopy::{FromBytes, IntoBytes, big_endian};
 use zerocopy_derive::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
+use zrip::{CompressError, FrameDecoder, FrameEncoder, Options};
 
 use crate::{
     crypto::{self, SignatureAlgorithm, SigningContent, SigningMethod, SigningPrivateKey},
@@ -132,6 +132,10 @@ pub enum Error {
     InputSize(String, #[source] io::Error),
     #[error("Failed to GZ compress partition image chunk")]
     GzCompress(#[source] io::Error),
+    #[error("Failed to initialize zstd encoder")]
+    ZstdInit(#[source] CompressError),
+    #[error("Failed to zstd compress partition image chunk")]
+    ZstdCompress(#[source] io::Error),
     #[error("Failed to initialize XZ encoder")]
     XzInit(#[source] io::Error),
     #[error("Failed to XZ compress partition image chunk")]
@@ -880,8 +884,7 @@ pub fn apply_operation(
                         // No Write API, so limit the reader and read till EOF.
                         let limited_reader = (&mut *reader).take(data_length);
                         let hashing_reader = HashingReader::new(limited_reader, hasher);
-                        let mut decoder = ZstdDecoder::new(hashing_reader)
-                            .map_err(|e| error_fn(io::Error::other(e)))?;
+                        let mut decoder = FrameDecoder::new(hashing_reader);
                         stream::copy(&mut decoder, &mut *writer, cancel_signal)
                             .map_err(error_fn)?;
 
@@ -1181,6 +1184,7 @@ pub enum VabcAlgoKind {
     None,
     Lz4,
     Gz,
+    Zstd,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -1225,6 +1229,14 @@ impl VabcAlgo {
                     encoder.write_all(chunk).map_err(Error::GzCompress)?;
                     encoder.finish().map_err(Error::GzCompress)?.len() as u64
                 }
+                VabcAlgoKind::Zstd => {
+                    let level = self.level.unwrap_or(3) as i32;
+                    let options = Options::default().window_log(chunking.block_size.ilog2());
+                    let mut encoder = FrameEncoder::with_options(Vec::new(), level, &options)
+                        .map_err(Error::ZstdInit)?;
+                    encoder.write_all(chunk).map_err(Error::ZstdCompress)?;
+                    encoder.finish().map_err(Error::ZstdCompress)?.len() as u64
+                }
             };
 
             num_ops += 1;
@@ -1241,6 +1253,7 @@ impl fmt::Display for VabcAlgo {
             VabcAlgoKind::None => "none",
             VabcAlgoKind::Lz4 => "lz4",
             VabcAlgoKind::Gz => "gz",
+            VabcAlgoKind::Zstd => "zstd",
         };
 
         f.write_str(name)?;
@@ -1274,6 +1287,7 @@ impl FromStr for VabcAlgo {
             "" | "none" => VabcAlgoKind::None,
             "lz4" => VabcAlgoKind::Lz4,
             "gz" => VabcAlgoKind::Gz,
+            "zstd" => VabcAlgoKind::Zstd,
             _ => return Err(InvalidVabcAlgo(s.to_owned())),
         };
 
