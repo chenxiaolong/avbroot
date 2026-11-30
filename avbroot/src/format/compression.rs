@@ -8,7 +8,7 @@ use flate2::{
     read::{DeflateDecoder, GzDecoder},
     write::{DeflateEncoder, GzEncoder},
 };
-use lz4_flex::frame::FrameDecoder;
+use lz4_flex::{block::CompressTableHC, frame::FrameDecoder};
 use lzma_rust2::{CheckType, LzmaOptions, LzmaReader, LzmaWriter, XzOptions, XzReader, XzWriter};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -49,6 +49,7 @@ pub struct Lz4LegacyEncoder<W: Write> {
     writer: Option<W>,
     buf: Vec<u8>,
     n_filled: usize,
+    hc_table: CompressTableHC,
 }
 
 impl<W: Write> Lz4LegacyEncoder<W> {
@@ -60,6 +61,7 @@ impl<W: Write> Lz4LegacyEncoder<W> {
             // We always use the max block size.
             buf: vec![0u8; 8 * 1024 * 1024],
             n_filled: 0,
+            hc_table: CompressTableHC::new(),
         })
     }
 
@@ -71,7 +73,11 @@ impl<W: Write> Lz4LegacyEncoder<W> {
 
         // HC is currently not supported:
         // https://github.com/PSeitz/lz4_flex/issues/21
-        let compressed = lz4_flex::block::compress(&self.buf[..self.n_filled]);
+        let compressed = lz4_flex::block::compress_hc_to_vec_with_table(
+            &self.buf[..self.n_filled],
+            9,
+            &mut self.hc_table,
+        );
 
         let writer = self.writer.as_mut().unwrap();
         writer.write_all(&(compressed.len() as u32).to_le_bytes())?;

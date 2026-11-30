@@ -902,9 +902,8 @@ dependencies = [
 
 [[package]]
 name = "lz4_flex"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ecbdfe44b1bd960b68170b417450a628c43f7cf56bb3c5317e61cb230ee7f226"
+version = "0.13.0"
+source = "git+https://github.com/PSeitz/lz4_flex?branch=hc_pr#2d8b32ca6f5ef3efced282d4986205886f856be4"
 dependencies = [
  "twox-hash",
 ]
