@@ -213,7 +213,6 @@ fn generate_partition_info_payload(
         .ok_or_else(|| Error::MissingPartition(partition_name.to_owned()))?;
 
     let block_size = header.manifest.block_size();
-    let num_operations = partition.operations.len();
 
     let mut partial_file = SparseMemoryFile::new(block_size);
 
@@ -229,7 +228,9 @@ fn generate_partition_info_payload(
             operation,
             cancel_signal,
         )
-        .map_err(|e| Error::Extract(partition_name.to_owned(), num_operations, e))?;
+        .map_err(|e| {
+            Error::Extract(partition_name.to_owned(), partition.operations.len() - 1, e)
+        })?;
     }
 
     let footer = avb::load_footer(&mut partial_file)
@@ -260,13 +261,11 @@ fn generate_partition_info_payload(
         }
     });
     if let Ok(start_index) = start_op {
-        for index in start_index..num_operations {
-            if index == num_operations {
+        for (index, operation) in partition.operations.iter().enumerate().skip(start_index) {
+            if index == partition.operations.len() - 1 {
                 // Already extracted when grabbing the footer.
                 continue;
             }
-
-            let operation = &partition.operations[index];
 
             let bounds = payload::operation_out_bounds(block_size, operation)
                 .map_err(|e| Error::Extract(partition_name.to_owned(), index, e))?;
