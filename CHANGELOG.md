@@ -16,6 +16,7 @@
 * Show possible `--log-level` values in `--help` ([PR #682])
 * Bump minimum Rust version to 1.90.0 and remove workaround for an [old upstream segfault bug](https://github.com/rust-lang/rust/issues/145752) ([PR #676])
 * Code cleanup ([PR #675], [PR #677], [PR #678], [PR #680], [PR #681])
+* Update dependencies ([PR #687])
 
 ### Version 3.39.1
 
@@ -891,3 +892,4 @@ Behind-the-scenes changes:
 [PR #682]: https://github.com/chenxiaolong/avbroot/pull/682
 [PR #684]: https://github.com/chenxiaolong/avbroot/pull/684
 [PR #685]: https://github.com/chenxiaolong/avbroot/pull/685
+[PR #687]: https://github.com/chenxiaolong/avbroot/pull/687
