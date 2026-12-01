@@ -7,7 +7,7 @@
     to update the actual links at the bottom of the file.
 -->
 
-### Unreleased
+### Version 3.40.0
 
 * Add support for OTAs that use zstd as the virtual A/B CoW compression algorithm ([Issue #683], [PR #684])
 * Add support for outputting zstd-compressed payload chunks when the input OTA uses zstd ([PR #685])
