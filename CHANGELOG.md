@@ -10,6 +10,7 @@
 ### Unreleased
 
 * Update protobuf schemas to support new `payload.bin` fields added in 17 QPR2 ([PR #688])
+* Update `payload.bin` chunk size from 2 MiB to 8 MiB to match AOSP 17 QPR2 behavior ([PR #689])
 
 ### Version 3.40.0
 
@@ -898,3 +899,4 @@ Behind-the-scenes changes:
 [PR #685]: https://github.com/chenxiaolong/avbroot/pull/685
 [PR #687]: https://github.com/chenxiaolong/avbroot/pull/687
 [PR #688]: https://github.com/chenxiaolong/avbroot/pull/688
+[PR #689]: https://github.com/chenxiaolong/avbroot/pull/689
