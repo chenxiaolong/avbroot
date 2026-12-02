@@ -33,6 +33,7 @@ fn main() {
     const CUE_DPG: &str = ".chromeos_update_engine.DynamicPartitionGroup";
     const CUE_DPM: &str = ".chromeos_update_engine.DynamicPartitionMetadata";
     const CUE_PU: &str = ".chromeos_update_engine.PartitionUpdate";
+    const CUE_SBD: &str = ".chromeos_update_engine.SuperBlockDevice";
     const CUE_VABCFS: &str = ".chromeos_update_engine.VABCFeatureSet";
 
     const BTR_DS: &str = ".build.tools.releasetools.DeviceState";
@@ -54,6 +55,7 @@ fn main() {
         .message_attribute(CUE_DPG, DERIVE_SERDE)
         .message_attribute(CUE_DPM, DERIVE_SERDE)
         .message_attribute(CUE_PU, DERIVE_SERDE)
+        .message_attribute(CUE_SBD, DERIVE_SERDE)
         .message_attribute(CUE_VABCFS, DERIVE_SERDE)
         .message_attribute(BTR_DS, DERIVE_SERDE)
         .message_attribute(BTR_OM, DERIVE_SERDE)
@@ -64,6 +66,7 @@ fn main() {
         .message_attribute(CUE_DPG, SERDE_DEFAULT)
         .message_attribute(CUE_DPM, SERDE_DEFAULT)
         .message_attribute(CUE_PU, SERDE_DEFAULT)
+        .message_attribute(CUE_SBD, SERDE_DEFAULT)
         .message_attribute(CUE_VABCFS, SERDE_DEFAULT)
         .message_attribute(BTR_DS, SERDE_DEFAULT)
         .message_attribute(BTR_OM, SERDE_DEFAULT)

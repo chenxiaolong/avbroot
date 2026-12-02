@@ -48,6 +48,7 @@ use avbroot::{
         build::tools::releasetools::{DeviceState, OtaMetadata, ota_metadata::OtaType},
         chromeos_update_engine::{
             DeltaArchiveManifest, DynamicPartitionGroup, DynamicPartitionMetadata, PartitionUpdate,
+            SuperBlockDevice,
         },
         recovery_update_verifier::CareMap,
     },
@@ -671,7 +672,7 @@ fn create_payload(
             max_timestamp: None,
             dynamic_partition_metadata: Some(DynamicPartitionMetadata {
                 groups: vec![DynamicPartitionGroup {
-                    name: "avbroot_dynamic_partitions".to_string(),
+                    name: "avbroot_dynamic_partitions".to_owned(),
                     size: Some(1024 * 1024 * 1024),
                     partition_names: dynamic_partitions_names,
                 }],
@@ -690,6 +691,10 @@ fn create_payload(
                     CowVersion::V3 { compression_factor } => Some(compression_factor.into()),
                 }),
                 disable_ublk: None,
+                block_devices: vec![SuperBlockDevice {
+                    name: Some("super".to_owned()),
+                    size: Some((1024 + 4) * 1024 * 1024),
+                }],
             }),
             partial_update: None,
             apex_info: vec![],

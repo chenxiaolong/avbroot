@@ -32,12 +32,12 @@ data.type = "vbmeta"
 data.deps = ["boot", "system"]
 
 [profile.ml_dsa_test.hashes_streaming]
-original = "15722553615f46a197efcdf8545b6317425d18b4fc1a815a2f422a3b9ba55f35"
-patched = "9972df9a958e971831308111b1023a40e7a431eddd95b68f61b342ba2b69a5e4"
+original = "952e38c94d7e4c390d2630a7b082cf29197bf59ace9c1f81b74ad8d1b2b40c2c"
+patched = "3470ee5a0e4fd611aed4fb6190e9e8cd951c7cb9307f5483f9f773b482c68ba2"
 
 [profile.ml_dsa_test.hashes_seekable]
-original = "f43cb8369d36c8fc9cef2161a5f5860eb922feaab8ad597afee875b5758ff30d"
-patched = "cd2ebe971b1cce8dc8dea2de097bfaf2cbfd75d6f7d7b9b8bd5eee443bf783f9"
+original = "4fa25fc9f122ed4889d6f08e6aaeb80988046f468051ea5eb3e65677dfff57ff"
+patched = "2b7a9a93fb0e2c6ba735741c77cf60604fa1a80cf7c48684f82a6a8ffd7376fb"
 
 # Google Pixel 7 Pro
 # What's unique: init_boot (boot v4) + vendor_boot (vendor v4)
@@ -85,12 +85,12 @@ data.version = "vendor_v4"
 data.ramdisks = [["otacerts", "first_stage", "dsu_key_dir"]]
 
 [profile.pixel_v4_gki.hashes_streaming]
-original = "7dd428385b1ceadd3246f360ba674234bc5412da73a2f0667fed8d7a11f8d87b"
-patched = "c28a7f052569199ae23a89459563604a3cb0da26ad85088d87df0b1198c2d3ad"
+original = "2eacc9155bdd7bc716d24119a6646c0591d4e050aab1041d6275b96ba39a005d"
+patched = "00b111b007ffa540ea3fc717168c04b044dd6caff98d8498601c7788915551aa"
 
 [profile.pixel_v4_gki.hashes_seekable]
-original = "67de7a7992c8bba9af4467133923a67175b79302a6787a0b5b2ccf48bcf327af"
-patched = "77a17bc3bdbfb892ee2757eab044c4ef93b55aefdbefbcb1dc4c133197213cca"
+original = "8033a13c2dc9761fd2a1202b554da06fabc796dcb97ad781951475edc340f712"
+patched = "8718c280aa4563ce41200bd60e92c4da9de5fdb6b539b42ff5ac23896ff08a96"
 
 # Google Pixel 6a
 # What's unique: boot (boot v4, no ramdisk) + vendor_boot (vendor v4, 2 ramdisks)
@@ -132,12 +132,12 @@ data.version = "vendor_v4"
 data.ramdisks = [["init", "otacerts", "first_stage", "dsu_key_dir"], ["dlkm"]]
 
 [profile.pixel_v4_non_gki.hashes_streaming]
-original = "c364bf151386d4e29801ad26dfd8fe90c0dd3b3175169d3c24ad01a5dca4256f"
-patched = "b870a0f5bfc8b94f7b98a9eefebe856880319a043979aa109c8e8d8aa466a4cb"
+original = "4244702fde59ce07d426b0e84fff11f919432e34aefde57a5457812218899af7"
+patched = "82a095bfab71af6922e78bfaf1ba44afd06a7a1cc0d63d94e5a6a713c7c65319"
 
 [profile.pixel_v4_non_gki.hashes_seekable]
-original = "86712e2eefaf3e2c515d06dbbc71b2460f62077b0047fb113ce99d801028b466"
-patched = "024bd728319fd1c773758228f61a10b823b803abc1a449b40eea24a4c7d27453"
+original = "f199aa075ff77c1258c264c11e9134713e62511793a62e8871d7fc077abb677a"
+patched = "d97865647e2e830ad7fef699f526e13ad7bbcf35f66291bf8a35635160f8ab53"
 
 # Google Pixel 4a 5G
 # What's unique: boot (boot v3) + vendor_boot (vendor v3)
@@ -179,12 +179,12 @@ data.version = "vendor_v3"
 data.ramdisks = [["otacerts", "first_stage", "dsu_key_dir"]]
 
 [profile.pixel_v3.hashes_streaming]
-original = "91d705060257f24f45b8a1dc3e38fd04b228482f8eaaba4969aa99fa3cd40289"
-patched = "6957f9438e30d7b428d9d97fc43e8a5e41610f07148f27126a5f33333a8766b3"
+original = "a157ab617094060f540fb676791479a0e860553d10e53a602c3b52fb8ce3ecf2"
+patched = "f5a3f5cec6a66b7c5694be944bad6faa86752185c62362dd3f2aaea4d58a9f3c"
 
 [profile.pixel_v3.hashes_seekable]
-original = "7ee0113fcf769bf522b960fc3dbb605122e73144246d0ce62c5d95933b49ba12"
-patched = "8e0d4c8452900f4eedf53e301b37070fbdfe5fc8b87e3fcf122cf2c916935005"
+original = "1844551bf5ca527807496d1146363ae151f519ff01abac691ec1c2bbfb0b4984"
+patched = "b8090f62f8cb58a67370231218f3bf8e413dde449590c39f1abeb1ea9b092faf"
 
 # Google Pixel 4a
 # What's unique: boot (boot v2)
@@ -215,9 +215,9 @@ data.type = "vbmeta"
 data.deps = ["system"]
 
 [profile.pixel_v2.hashes_streaming]
-original = "6e90624fedaa525be6c8aa9efe966bb5644d6934248436d002effc0334b5eea0"
-patched = "2b948fd8041907b9853569a4a2cd88a07be90bd24140c29d38ca618c1b82035d"
+original = "1390acc86addedf65f871fa26b5233d38f05c61ffe3f93c0af47622b8f002348"
+patched = "1d3083f6629edba6fbe0fc8965174778eb73d4ad2ccf6058e42c96ea83c90f1e"
 
 [profile.pixel_v2.hashes_seekable]
-original = "a1281a55a5132ec07ff6c672e46eb50b3ecfaf374cfaaacdbfd27bef8c01da85"
-patched = "c7b47723b2bda9e76ca13a84922fbe757d3d99418cb1841a28c1a1ad0bed04e0"
+original = "f2c97daf12a4e4c6296d64c7e5b4a99f759e56784032509cd833cfba6fba6f41"
+patched = "ee3a953e8276b5bba6734af45112ad4754c92fd6eff409db207b573e5bdae74c"

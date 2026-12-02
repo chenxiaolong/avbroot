@@ -339,6 +339,14 @@ message DynamicPartitionGroup {
   repeated string partition_names = 3;
 }
 
+message SuperBlockDevice {
+  // Name of the Block Device.
+  optional string name = 1;
+
+  // Maximum size of the Block Device.
+  optional uint64 size = 2;
+}
+
 message VABCFeatureSet {
   optional bool threaded = 1;
   optional bool batch_writes = 2;
@@ -385,6 +393,9 @@ message DynamicPartitionMetadata {
   // Whether to disable UBLK for OTA. This will force dm-user as OTA backend
   // choice even if device was configured for UBLK based snapshots.
   optional bool disable_ublk = 8;
+
+  // support super block device ota
+  repeated SuperBlockDevice block_devices = 9;
 }
 
 // Definition has been duplicated from
