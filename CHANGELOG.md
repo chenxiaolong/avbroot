@@ -11,6 +11,8 @@
 
 * Update protobuf schemas to support new `payload.bin` fields added in 17 QPR2 ([PR #688])
 * Update `payload.bin` chunk size from 2 MiB to 8 MiB to match AOSP 17 QPR2 behavior ([PR #689])
+* Remove support for non-deterministic ML-DSA signatures to match AOSP 17 QPR2 behavior ([PR #690])
+  * This only affects Pixel 11 series users who used an ML-DSA AVB key and passed in the undocumented `--signing-method non-deterministic` option. This will now print out a warning during patching and use deterministic signatures instead.
 
 ### Version 3.40.0
 
@@ -900,3 +902,4 @@ Behind-the-scenes changes:
 [PR #687]: https://github.com/chenxiaolong/avbroot/pull/687
 [PR #688]: https://github.com/chenxiaolong/avbroot/pull/688
 [PR #689]: https://github.com/chenxiaolong/avbroot/pull/689
+[PR #690]: https://github.com/chenxiaolong/avbroot/pull/690
