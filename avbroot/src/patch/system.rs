@@ -15,7 +15,7 @@ use tracing::{Span, debug, debug_span, trace};
 use x509_cert::Certificate;
 
 use crate::{
-    crypto::{SigningMethod, SigningPrivateKey},
+    crypto::SigningPrivateKey,
     format::{
         avb::{self, AppendedDescriptorMut, Footer},
         ota,
@@ -114,7 +114,6 @@ pub fn patch_system_image(
     raw_file: &(dyn ReadWriteAt + Sync),
     certificate: &Certificate,
     key: &SigningPrivateKey,
-    method: SigningMethod,
     cancel_signal: &AtomicBool,
 ) -> Result<(Vec<Range<u64>>, Vec<Range<u64>>)> {
     // This must be a multiple of normal filesystem block sizes (eg. 4 KiB).
@@ -202,7 +201,7 @@ pub fn patch_system_image(
         header
             .set_algo_for_key(key, false)
             .map_err(Error::AvbUpdate)?;
-        header.sign(key, method).map_err(Error::AvbUpdate)?;
+        header.sign(key).map_err(Error::AvbUpdate)?;
     }
 
     let file = UserPosFile::new(raw_file);

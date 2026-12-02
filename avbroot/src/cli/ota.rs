@@ -32,7 +32,7 @@ use crate::{
         self,
         avb::{ImageOpener, TrustMethod},
     },
-    crypto::{self, PassphraseSource, SigningMethod, SigningPrivateKey},
+    crypto::{self, PassphraseSource, SigningPrivateKey},
     format::{
         avb::{self, Descriptor, Header},
         care_map,
@@ -239,7 +239,6 @@ fn patch_boot_images(
     input_files: &mut HashMap<String, InputFile>,
     boot_patchers: &[Box<dyn BootImagePatch + Sync>],
     key_avb: &SigningPrivateKey,
-    method: SigningMethod,
     cancel_signal: &AtomicBool,
 ) -> Result<()> {
     let boot_partitions = required_images
@@ -274,7 +273,6 @@ fn patch_boot_images(
         &boot_partitions,
         &Opener(Mutex::new(input_files)),
         key_avb,
-        method,
         boot_patchers,
         cancel_signal,
     )
@@ -295,7 +293,6 @@ fn patch_system_image<'a>(
     input_files: &mut HashMap<String, InputFile>,
     cert_ota: &Certificate,
     key_avb: &SigningPrivateKey,
-    method: SigningMethod,
     cancel_signal: &AtomicBool,
 ) -> Result<(&'a str, Vec<Range<u64>>)> {
     let mut system_iter = required_images
@@ -328,7 +325,7 @@ fn patch_system_image<'a>(
     }
 
     let (mut ranges, other_ranges) =
-        system::patch_system_image(&input_file.file, cert_ota, key_avb, method, cancel_signal)
+        system::patch_system_image(&input_file.file, cert_ota, key_avb, cancel_signal)
             .with_context(|| format!("Failed to patch system image: {target}"))?;
 
     input_file.state = InputFileState::Modified;
@@ -348,7 +345,6 @@ fn re_sign_unmodified_images(
     re_sign_images: &HashSet<String>,
     input_files: &mut HashMap<String, InputFile>,
     key_avb: &SigningPrivateKey,
-    method: SigningMethod,
     block_size: u64,
     cancel_signal: &AtomicBool,
 ) -> Result<()> {
@@ -376,7 +372,7 @@ fn re_sign_unmodified_images(
                     .set_algo_for_key(key_avb, false)
                     .with_context(|| format!("Failed to set signature algorithm: {name}"))?;
                 header
-                    .sign(key_avb, method)
+                    .sign(key_avb)
                     .with_context(|| format!("Failed to sign AVB metadata: {name}"))?;
             }
 
@@ -796,7 +792,6 @@ fn update_vbmeta_headers(
     order: &mut [(String, HashSet<String>)],
     clear_vbmeta_flags: bool,
     key: &SigningPrivateKey,
-    method: SigningMethod,
     block_size: u64,
 ) -> Result<()> {
     info!(
@@ -841,7 +836,7 @@ fn update_vbmeta_headers(
                 .set_algo_for_key(key, false)
                 .with_context(|| format!("Failed to set signature algorithm: {name}"))?;
             parent_header
-                .sign(key, method)
+                .sign(key)
                 .with_context(|| format!("Failed to sign vbmeta header for image: {name}"))?;
 
             let mut writer = tempfile::tempfile()
@@ -1037,7 +1032,6 @@ fn patch_ota_payload(
     key_avb: &SigningPrivateKey,
     key_ota: &SigningPrivateKey,
     cert_ota: &Certificate,
-    method: SigningMethod,
     cancel_signal: &AtomicBool,
 ) -> Result<(PayloadHeader, String, CareMap)> {
     let mut header = PayloadHeader::from_reader(UserPosFile::new(payload))
@@ -1108,7 +1102,6 @@ fn patch_ota_payload(
         &mut input_files,
         boot_patchers,
         key_avb,
-        method,
         cancel_signal,
     )?;
 
@@ -1120,7 +1113,6 @@ fn patch_ota_payload(
             &mut input_files,
             cert_ota,
             key_avb,
-            method,
             cancel_signal,
         )?)
     };
@@ -1129,7 +1121,6 @@ fn patch_ota_payload(
         re_sign_images,
         &mut input_files,
         key_avb,
-        method,
         header.manifest.block_size().into(),
         cancel_signal,
     )?;
@@ -1146,7 +1137,6 @@ fn patch_ota_payload(
         &mut vbmeta_order,
         clear_vbmeta_flags,
         key_avb,
-        method,
         header.manifest.block_size().into(),
     )?;
 
@@ -1206,7 +1196,7 @@ fn patch_ota_payload(
 
     info!("Generating new OTA payload");
 
-    let mut payload_writer = PayloadWriter::new(writer, header.clone(), key_ota.clone(), method)
+    let mut payload_writer = PayloadWriter::new(writer, header.clone(), key_ota.clone())
         .context("Failed to write payload header")?;
     let mut orig_payload_reader = UserPosFile::new(payload);
 
@@ -1314,7 +1304,6 @@ fn patch_ota_zip(
     key_avb: &SigningPrivateKey,
     key_ota: &SigningPrivateKey,
     cert_ota: &Certificate,
-    method: SigningMethod,
     cancel_signal: &AtomicBool,
 ) -> Result<(OtaMetadata, u64)> {
     struct InputEntry {
@@ -1509,7 +1498,6 @@ fn patch_ota_zip(
                     key_avb,
                     key_ota,
                     cert_ota,
-                    method,
                     cancel_signal,
                 )
                 .with_context(|| format!("Failed to patch payload: {path}"))?;
@@ -1662,7 +1650,10 @@ fn verify_partition_hashes(
 
 pub fn patch_subcommand(cli: &PatchCli, cancel_signal: &AtomicBool) -> Result<()> {
     if cli.boot_partition.is_some() {
-        warn!("Ignoring --boot-partition: deprecated and no longer needed");
+        warn!("Ignoring deprecated --boot-partition: no longer needed");
+    }
+    if cli.signing_method.is_some() {
+        warn!("Ignoring deprecated --signing-method: deterministic signatures are always used");
     }
 
     let output = cli.output.as_ref().map_or_else(
@@ -1810,7 +1801,6 @@ pub fn patch_subcommand(cli: &PatchCli, cancel_signal: &AtomicBool) -> Result<()
         &key_avb,
         &key_ota,
         &cert_ota,
-        cli.signing_method,
         cancel_signal,
     )
     .context("Failed to patch OTA zip")?;
@@ -1819,7 +1809,7 @@ pub fn patch_subcommand(cli: &PatchCli, cancel_signal: &AtomicBool) -> Result<()
         .finish()
         .context("Failed to finalize output zip")?;
     let mut temp_writer = signing_writer
-        .finish(&key_ota, &cert_ota, cli.signing_method, cancel_signal)
+        .finish(&key_ota, &cert_ota, cancel_signal)
         .context("Failed to sign output zip")?;
 
     // We do a lot of low-level hackery. Reopen and verify offsets.
@@ -2523,27 +2513,6 @@ pub struct PatchCli {
     #[arg(long, value_name = "PROGRAM", help_heading = "Key options")]
     pub signing_helper: Option<PathBuf>,
 
-    /// Preferred signing method.
-    ///
-    /// Defaults to deterministic signatures. If the non-deterministic mode is
-    /// selected, but is not supported for a signing operation, then it will
-    /// fall back to deterministic signatures.
-    ///
-    /// For RSA, non-deterministic signatures are never supported because
-    /// Android uses the PKCS#1 v1.5 scheme.
-    ///
-    /// For ML-DSA, non-deterministic signatures use the hedged variant. This
-    /// can help reduce the impact of broken RNGs and side channel attacks at
-    /// the expense of the output no longer being byte-for-byte reproducible.
-    #[arg(
-        long,
-        value_name = "METHOD",
-        default = "deterministic",
-        conflicts("--signing-helper"),
-        help_heading = "Key options"
-    )]
-    pub signing_method: SigningMethod,
-
     /// Use partition image from a file instead of the original payload.
     #[arg(long, value_names("PARTITION", "FILE"), help_heading = "Path options")]
     pub replace: Vec<OsString>,
@@ -2679,6 +2648,10 @@ pub struct PatchCli {
     /// (Deprecated: no longer needed)
     #[arg(long, value_name = "PARTITION", hide)]
     pub boot_partition: Option<String>,
+
+    /// (Deprecated: deterministic signatures are always used)
+    #[arg(long, value_name = "METHOD", hide)]
+    pub signing_method: Option<String>,
 }
 
 #[derive(Debug, Args)]

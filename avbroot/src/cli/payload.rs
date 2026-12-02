@@ -16,7 +16,7 @@ use winnow_args::{Args, Subcommand};
 
 use crate::{
     cli::ota,
-    crypto::{self, PassphraseSource, SigningMethod, SigningPrivateKey},
+    crypto::{self, PassphraseSource, SigningPrivateKey},
     format::{
         care_map,
         payload::{InstallOperationAlgo, PayloadHeader, PayloadWriter},
@@ -48,10 +48,9 @@ fn open_writer(
     path: &Path,
     header: PayloadHeader,
     key: SigningPrivateKey,
-    method: SigningMethod,
 ) -> Result<PayloadWriter<BufWriter<File>>> {
     let writer = open_raw_writer(path)?;
-    let payload_writer = PayloadWriter::new(writer, header, key, method)
+    let payload_writer = PayloadWriter::new(writer, header, key)
         .with_context(|| format!("Failed to write payload header: {path:?}"))?;
 
     Ok(payload_writer)
@@ -81,7 +80,7 @@ fn display_header(quiet: bool, header: &PayloadHeader) {
     }
 }
 
-fn load_key(group: &KeyGroup) -> Result<(SigningPrivateKey, SigningMethod)> {
+fn load_key(group: &KeyGroup) -> Result<SigningPrivateKey> {
     let source = PassphraseSource::new(
         &group.key,
         group.pass_file.as_deref(),
@@ -102,7 +101,7 @@ fn load_key(group: &KeyGroup) -> Result<(SigningPrivateKey, SigningMethod)> {
             .with_context(|| format!("Failed to load key: {:?}", group.key))?
     };
 
-    Ok((signing_key, group.signing_method))
+    Ok(signing_key)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -203,7 +202,6 @@ pub fn pack_payload(
     op_algo: InstallOperationAlgo,
     writer: &mut dyn Write,
     signing_key: &SigningPrivateKey,
-    method: SigningMethod,
     cancel_signal: &AtomicBool,
 ) -> Result<(PayloadHeader, String, CareMap)> {
     let mut header = read_info(input_info)?;
@@ -281,9 +279,8 @@ pub fn pack_payload(
 
     // Now we can write the actual payload. With everything precomputed, this is
     // mostly just a simple copy.
-    let mut payload_writer =
-        PayloadWriter::new(writer, header.clone(), signing_key.clone(), method)
-            .context("Failed to write payload header")?;
+    let mut payload_writer = PayloadWriter::new(writer, header.clone(), signing_key.clone())
+        .context("Failed to write payload header")?;
 
     while payload_writer
         .begin_next_operation()
@@ -334,7 +331,7 @@ fn pack_subcommand(
     cli: &PackCli,
     cancel_signal: &AtomicBool,
 ) -> Result<()> {
-    let (signing_key, method) = load_key(&cli.key)?;
+    let signing_key = load_key(&cli.key)?;
 
     let mut writer = open_raw_writer(&cli.output)?;
 
@@ -345,7 +342,6 @@ fn pack_subcommand(
         cli.op_algo,
         &mut writer,
         &signing_key,
-        method,
         cancel_signal,
     )?;
 
@@ -365,13 +361,13 @@ fn repack_subcommand(
     cli: &RepackCli,
     cancel_signal: &AtomicBool,
 ) -> Result<()> {
-    let (signing_key, method) = load_key(&cli.key)?;
+    let signing_key = load_key(&cli.key)?;
 
     let (mut reader, header) = open_reader(&cli.input)?;
 
     info!("Generating new OTA payload");
 
-    let mut payload_writer = open_writer(&cli.output, header.clone(), signing_key, method)?;
+    let mut payload_writer = open_writer(&cli.output, header.clone(), signing_key)?;
 
     while payload_writer
         .begin_next_operation()
@@ -465,26 +461,6 @@ struct KeyGroup {
     /// <program> <algo> <public key> [file <pass file>|env <pass env>]
     #[arg(long, value_name = "PROGRAM")]
     signing_helper: Option<PathBuf>,
-
-    /// Preferred signing method.
-    ///
-    /// Defaults to deterministic signatures. If the non-deterministic mode is
-    /// selected, but is not supported for a signing operation, then it will
-    /// fall back to deterministic signatures.
-    ///
-    /// For RSA, non-deterministic signatures are never supported because
-    /// Android uses the PKCS#1 v1.5 scheme.
-    ///
-    /// For ML-DSA, non-deterministic signatures use the hedged variant. This
-    /// can help reduce the impact of broken RNGs and side channel attacks at
-    /// the expense of the output no longer being byte-for-byte reproducible.
-    #[arg(
-        long,
-        value_name = "METHOD",
-        default = "deterministic",
-        conflicts("--signing-helper")
-    )]
-    signing_method: SigningMethod,
 }
 
 /// Unpack a payload binary.
