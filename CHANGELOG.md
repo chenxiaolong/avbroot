@@ -7,6 +7,10 @@
     to update the actual links at the bottom of the file.
 -->
 
+### Unreleased
+
+* Update protobuf schemas to support new `payload.bin` fields added in 17 QPR2 ([PR #688])
+
 ### Version 3.40.0
 
 * Add support for OTAs that use zstd as the virtual A/B CoW compression algorithm ([Issue #683], [PR #684])
@@ -893,3 +897,4 @@ Behind-the-scenes changes:
 [PR #684]: https://github.com/chenxiaolong/avbroot/pull/684
 [PR #685]: https://github.com/chenxiaolong/avbroot/pull/685
 [PR #687]: https://github.com/chenxiaolong/avbroot/pull/687
+[PR #688]: https://github.com/chenxiaolong/avbroot/pull/688
