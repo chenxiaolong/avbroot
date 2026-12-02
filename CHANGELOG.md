@@ -7,7 +7,7 @@
     to update the actual links at the bottom of the file.
 -->
 
-### Unreleased
+### Version 3.41.0
 
 * Update protobuf schemas to support new `payload.bin` fields added in 17 QPR2 ([PR #688])
 * Update `payload.bin` chunk size from 2 MiB to 8 MiB to match AOSP 17 QPR2 behavior ([PR #689])
