@@ -50,8 +50,9 @@ const MANIFEST_MAX_SIZE: usize = 16 * 1024 * 1024;
 
 /// Size of each extent. This matches what AOSP's delta_generator does. We also
 /// require this to be a multiple of the block size and a multiple of the
-/// maximum CoW compression chunk size.
-const CHUNK_SIZE: u64 = 2 * 1024 * 1024;
+/// maximum CoW compression chunk size. This was changed from 2 MiB to 8 MiB in
+/// AOSP 17 QPR2.
+const CHUNK_SIZE: u64 = 8 * 1024 * 1024;
 
 #[derive(Debug, Error)]
 pub enum Error {
