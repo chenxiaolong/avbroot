@@ -7,6 +7,10 @@
     to update the actual links at the bottom of the file.
 -->
 
+### Unreleased
+
+* Update dependencies ([PR #694])
+
 ### Version 3.41.0
 
 * Update protobuf schemas to support new `payload.bin` fields added in 17 QPR2 ([PR #688])
@@ -903,3 +907,4 @@ Behind-the-scenes changes:
 [PR #688]: https://github.com/chenxiaolong/avbroot/pull/688
 [PR #689]: https://github.com/chenxiaolong/avbroot/pull/689
 [PR #690]: https://github.com/chenxiaolong/avbroot/pull/690
+[PR #694]: https://github.com/chenxiaolong/avbroot/pull/694
