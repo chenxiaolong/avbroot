@@ -9,6 +9,8 @@
 
 ### Unreleased
 
+* Fix `--ignore-prepatched-compat` incorrectly requiring `--magisk` instead of `--prepatched` ([Discussion #692], [PR #693])
+  * This was a regression introduced in version 3.38.0.
 * Update dependencies ([PR #694])
 
 ### Version 3.41.0
@@ -569,6 +571,7 @@ Behind-the-scenes changes:
 [Discussion #417]: https://github.com/chenxiaolong/avbroot/discussions/417
 [Discussion #426]: https://github.com/chenxiaolong/avbroot/discussions/426
 [Discussion #582]: https://github.com/chenxiaolong/avbroot/discussions/582
+[Discussion #692]: https://github.com/chenxiaolong/avbroot/discussions/692
 [Issue #138]: https://github.com/chenxiaolong/avbroot/issues/138
 [Issue #144]: https://github.com/chenxiaolong/avbroot/issues/144
 [Issue #145]: https://github.com/chenxiaolong/avbroot/issues/145
@@ -907,4 +910,5 @@ Behind-the-scenes changes:
 [PR #688]: https://github.com/chenxiaolong/avbroot/pull/688
 [PR #689]: https://github.com/chenxiaolong/avbroot/pull/689
 [PR #690]: https://github.com/chenxiaolong/avbroot/pull/690
+[PR #693]: https://github.com/chenxiaolong/avbroot/pull/693
 [PR #694]: https://github.com/chenxiaolong/avbroot/pull/694
