@@ -7,7 +7,7 @@
     to update the actual links at the bottom of the file.
 -->
 
-### Unreleased
+### Version 3.41.1
 
 * Fix `--ignore-prepatched-compat` incorrectly requiring `--magisk` instead of `--prepatched` ([Discussion #692], [PR #693])
   * This was a regression introduced in version 3.38.0.
