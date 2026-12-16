@@ -2578,7 +2578,7 @@ pub struct PatchCli {
     #[arg(
         long,
         count,
-        requires("--magisk"),
+        requires("--prepatched"),
         help_heading = "Prepatched boot image options"
     )]
     pub ignore_prepatched_compat: u8,
