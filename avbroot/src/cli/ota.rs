@@ -2575,6 +2575,20 @@ pub struct PatchCli {
     pub ignore_magisk_warnings: bool,
 
     /// Ignore compatibility issues with prepatched boot images.
+    ///
+    /// By default, all compatibility issues between the prepatched boot image
+    /// and the original boot image are treated as errors. The only differences
+    /// permitted are in the boot image's descriptive fields that are not used
+    /// during the boot process: name, ID, and OS version.
+    ///
+    /// Passing in this option once results in a safer subset of compatibility
+    /// issues being treated as warnings instead of errors. This currently
+    /// allows for differences in the kernel command line field.
+    ///
+    /// Passing in this option twice results in all compatibility checks being
+    /// treated as warnings instead of errors. This currently allows for
+    /// differences in: KMI version, memory addresses, page size, and number of
+    /// components contained within the boot image (kernel, ramdisk, etc.).
     #[arg(
         long,
         count,
