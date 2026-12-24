@@ -18,3 +18,6 @@ redundant_clone = "deny"
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }
+
+[profile.release]
+overflow-checks = true
