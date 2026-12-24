@@ -7,6 +7,10 @@
     to update the actual links at the bottom of the file.
 -->
 
+### Unreleased
+
+* Panic on integer overflow for release builds ([PR #696])
+
 ### Version 3.41.1
 
 * Fix `--ignore-prepatched-compat` incorrectly requiring `--magisk` instead of `--prepatched` ([Discussion #692], [PR #693])
@@ -912,3 +916,4 @@ Behind-the-scenes changes:
 [PR #690]: https://github.com/chenxiaolong/avbroot/pull/690
 [PR #693]: https://github.com/chenxiaolong/avbroot/pull/693
 [PR #694]: https://github.com/chenxiaolong/avbroot/pull/694
+[PR #696]: https://github.com/chenxiaolong/avbroot/pull/696
