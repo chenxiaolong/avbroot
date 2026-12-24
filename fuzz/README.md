@@ -30,6 +30,8 @@ While avbroot's parsers are all memory-safe, it is still possible for panics or 
     cargo hfuzz run <fuzz target>
     ```
 
+    On Linux systems, if the system `libbfd.a` library requires zstd, the command may fail with linker error messages like `undefined reference to ZSTD_*`. If this happens, install the system package that provides `libzstd.a` and then set the `LDFLAGS=-lzstd` environment variable and try again.
+
     This will run forever until it is manually killed. At the top of the screen, a summary section like the following is shown:
 
     ```
